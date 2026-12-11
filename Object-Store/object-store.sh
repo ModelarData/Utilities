@@ -43,7 +43,8 @@ start_silo() {
     silo server "$SILO_FOLDER" --console-address :9001 &
     SILO_PID=$!
     sleep 5 # Simple way to ensure Silo has time to start.
-    AWS_ACCESS_KEY_ID=minioadmin AWS_SECRET_ACCESS_KEY=minioadmin aws s3 mb s3://modelardb --endpoint-url http://127.0.0.1:9000
+    mcli alias set local http://127.0.0.1:9000 minioadmin minioadmin
+    mcli mb local/modelardb
     echo
 }
 
@@ -68,15 +69,15 @@ print_arrow_message() {
 
 check_for_dependencies() {
     if [[ -n $ZSH_VERSION ]]; then
-	if builtin whence -p azurite az silo aws &> /dev/null; then
+	if builtin whence -p azurite az silo mcli &> /dev/null; then
 	    return # Returns as all dependencies are installed and the shell is ZSH.
 	fi
     elif [[ -n $BASH_VERSION ]]; then
-	if builtin type -P azurite az silo aws &> /dev/null; then
+	if builtin type -P azurite az silo mcli &> /dev/null; then
 	    return # Returns as all dependencies are installed and the shell is Bash.
 	fi
     fi
-    print_error_message "Requires Bash or ZSH and azurite, az, silo, and aws."
+    print_error_message "Requires Bash or ZSH and azurite, az, silo, and mcli."
     return 1
 }
 
