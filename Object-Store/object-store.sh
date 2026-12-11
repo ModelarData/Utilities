@@ -1,5 +1,5 @@
-# This Bash/ZSH script simplifies running tests that use Azurite and/or Silo.
-# It purposely does not have a #! as it is written to work with Bash and ZSH.
+# This Bash/Zsh script simplifies running tests that use Azurite and/or Silo.
+# It purposely does not have a #! as it is written to work with Bash and Zsh.
 set -e
 
 
@@ -70,14 +70,14 @@ print_arrow_message() {
 check_for_dependencies() {
     if [[ -n $ZSH_VERSION ]]; then
 	if builtin whence -p azurite az silo mcli &> /dev/null; then
-	    return # Returns as all dependencies are installed and the shell is ZSH.
+	    return # Returns as all dependencies are installed and the shell is Zsh.
 	fi
     elif [[ -n $BASH_VERSION ]]; then
 	if builtin type -P azurite az silo mcli &> /dev/null; then
 	    return # Returns as all dependencies are installed and the shell is Bash.
 	fi
     fi
-    print_error_message "Requires Bash or ZSH and azurite, az, silo, and mcli."
+    print_error_message "Requires Bash or Zsh and azurite, az, silo, and mcli."
     return 1
 }
 
