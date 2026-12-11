@@ -1,13 +1,13 @@
-# This Bash/ZSH script simplify running tests that use Azurite and/or MinIO.
-# It purposely does not have a #! as it is written to work with Bash and ZSH.
+# This Bash/Zsh script simplifies running tests that use Azurite and/or Silo.
+# It purposely does not have a #! as it is written to work with Bash and Zsh.
 set -e
 
 
 # Variables.
 AZURITE_FOLDER=
 AZURITE_PID=
-MINIO_FOLDER=
-MINIO_PID=
+SILO_FOLDER=
+SILO_PID=
 
 
 # Functions.
@@ -35,26 +35,26 @@ stop_azurite() {
     echo
 }
 
-# MinIO API: http://127.0.0.1:9000.
-# MinIO WebUI: http://127.0.0.1:{random}.
-start_minio() {
-    print_arrow_message "Start MinIO"
-    MINIO_FOLDER=$(mktemp -d)
-    minio server "$MINIO_FOLDER" &
-    MINIO_PID=$!
-    sleep 1 # Simple way to ensure MinIO has time to start.
+# Silo API: http://127.0.0.1:9000.
+# Silo WebUI: http://127.0.0.1:9001.
+start_silo() {
+    print_arrow_message "Start Silo"
+    SILO_FOLDER=$(mktemp -d)
+    silo server "$SILO_FOLDER" --console-address :9001 &
+    SILO_PID=$!
+    sleep 5 # Simple way to ensure Silo has time to start.
     mcli alias set local http://127.0.0.1:9000 minioadmin minioadmin
     mcli mb local/modelardb
     echo
 }
 
-stop_minio() {
-    print_arrow_message "Stop MinIO"
-    if [ ! -z "$MINIO_FOLDER" ]
+stop_silo() {
+    print_arrow_message "Stop Silo"
+    if [ ! -z "$SILO_FOLDER" ]
     then
-	kill "$MINIO_PID"
-	sleep 1 # Simple way to ensure MinIO has time to write.
-	rm -rf "$MINIO_FOLDER"
+	kill "$SILO_PID"
+	sleep 1 # Simple way to ensure Silo has time to write.
+	rm -rf "$SILO_FOLDER"
     fi
     echo
 }
@@ -69,25 +69,25 @@ print_arrow_message() {
 
 check_for_dependencies() {
     if [[ -n $ZSH_VERSION ]]; then
-	if builtin whence -p azurite az minio mcli &> /dev/null; then
-	    return # Returns as all dependencies are installed and the shell is ZSH.
+	if builtin whence -p azurite az silo mcli &> /dev/null; then
+	    return # Returns as all dependencies are installed and the shell is Zsh.
 	fi
     elif [[ -n $BASH_VERSION ]]; then
-	if builtin type -P azurite az minio mcli &> /dev/null; then
+	if builtin type -P azurite az silo mcli &> /dev/null; then
 	    return # Returns as all dependencies are installed and the shell is Bash.
 	fi
     fi
-    print_error_message "requires Bash or ZSH and azurite, az, minio, and mcli"
+    print_error_message "Requires Bash or Zsh and azurite, az, silo, and mcli."
     return 1
 }
 
 # Main.
 check_for_dependencies
 
-trap 'stop_azurite; stop_minio' EXIT
+trap 'stop_azurite; stop_silo' EXIT
 
 start_azurite
-start_minio
+start_silo
 
 print_arrow_message "Waiting"
 echo "Started object stores, press enter to stop."
