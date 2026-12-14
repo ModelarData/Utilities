@@ -3,6 +3,7 @@ from random import randrange, choice
 from typing import Literal
 
 import pyarrow
+from datafusion import col, lit
 from protobuf import protocol_pb2
 from pyarrow._flight import Ticket
 
@@ -101,7 +102,10 @@ def create_test_tables_from_metadata(server_client: ModelarDBServerFlightClient)
     server_client.create_table_from_metadata("test_table", test_table_schema,
                                              [lossless for _ in range(len(test_table_schema))])
 
-    # The generated column is left out since its metadata is a serialized Apache DataFusion expression.
+    wind_turbine_query_schema = get_wind_turbine_schema().append(
+        pyarrow.field("temperature_fahrenheit", pyarrow.float32()))
+    temperature_fahrenheit_expr = col("temperature") * lit(1.8) + lit(32)
+
     wind_turbine_column_metadata = [
         lossless,
         lossless,
@@ -110,8 +114,9 @@ def create_test_tables_from_metadata(server_client: ModelarDBServerFlightClient)
         lossless,
         lossless,
         lossless,
+        protocol_pb2.TableMetadata.ColumnMetadata(generated_column_expr=temperature_fahrenheit_expr.to_bytes()),
     ]
-    server_client.create_table_from_metadata("test_wind_turbine_table", get_wind_turbine_schema(),
+    server_client.create_table_from_metadata("test_wind_turbine_table", wind_turbine_query_schema,
                                              wind_turbine_column_metadata)
 
     print("\nCurrent tables:")
