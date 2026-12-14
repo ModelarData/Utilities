@@ -55,27 +55,27 @@ def get_wind_turbine_schema() -> pyarrow.Schema:
 
 def create_test_tables(server_client: ModelarDBServerFlightClient) -> None:
     """
-    Create a normal table and a time series table using the flight client, print the current tables to ensure the
-    created tables are included, and print the schema to ensure the tables are created correctly.
+    Create two tables using CREATE TABLE, print the current tables to ensure the created tables are included, and
+    print the schema to ensure the tables are created correctly.
     """
     print("Creating test tables...")
 
     server_client.create_table(
-        "test_table_1",
-        [("timestamp", "TIMESTAMP"), ("values", "REAL"), ("metadata", "REAL")],
+        "test_table",
+        [("values", "REAL"), ("metadata", "VARCHAR"), ("description", "VARCHAR")],
     )
     server_client.create_table(
-        "test_time_series_table_1",
+        "test_wind_turbine_table",
         [
-            ("location", "TAG"),
-            ("install_year", "TAG"),
-            ("model", "TAG"),
             ("timestamp", "TIMESTAMP"),
-            ("power_output", "FIELD"),
-            ("wind_speed", "FIELD"),
-            ("temperature", "FIELD(5%)"),
+            ("power_output", "REAL"),
+            ("wind_speed", "REAL ERROR BOUND 5"),
+            ("temperature", "REAL ERROR BOUND 10%"),
+            ("location", "TEXT"),
+            ("install_year", "TEXT"),
+            ("model", "TEXT"),
+            ("temperature_fahrenheit", "REAL AS (temperature * 1.8 + 32)"),
         ],
-        time_series_table=True,
     )
 
     print("\nCurrent tables:")
