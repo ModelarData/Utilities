@@ -76,7 +76,11 @@ def write_table(configuration: Configuration, table: Table) -> int:
             column_encoding[field.name] = "DELTA_BINARY_PACKED"
         elif pyarrow.types.is_floating(field.type):
             column_encoding[field.name] = "BYTE_STREAM_SPLIT"
-        elif pyarrow.types.is_string(field.type) or pyarrow.types.is_string_view(field.type):
+        elif (
+            pyarrow.types.is_string(field.type)
+            or pyarrow.types.is_large_string(field.type)
+            or pyarrow.types.is_string_view(field.type)
+        ):
             use_dictionary.append(field.name)
 
     with tempfile.NamedTemporaryFile() as temp_file_path:
