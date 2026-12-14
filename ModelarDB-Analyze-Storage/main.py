@@ -63,7 +63,8 @@ def measure_file_and_its_columns(
         python_size_in_bytes_per_column.items()
     ):
         _ = results.execute(
-            f"INSERT INTO file_column VALUES({column_index}, '{column_name}', {python_size_in_bytes})"
+            "INSERT INTO file_column VALUES(?, ?, ?)",
+            (column_index, column_name, python_size_in_bytes),
         )
 
 
