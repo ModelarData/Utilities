@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0eprotocol.proto\x12\x19modelardb.flight.protocol\"\xfe\x04\n\rTableMetadata\x12T\n\x0cnormal_table\x18\x01 \x01(\x0b\x32<.modelardb.flight.protocol.TableMetadata.NormalTableMetadataH\x00\x12]\n\x11time_series_table\x18\x02 \x01(\x0b\x32@.modelardb.flight.protocol.TableMetadata.TimeSeriesTableMetadataH\x00\x1a\x33\n\x13NormalTableMetadata\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06schema\x18\x02 \x01(\x0c\x1a\xf0\x02\n\x17TimeSeriesTableMetadata\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06schema\x18\x02 \x01(\x0c\x12\x61\n\x0c\x65rror_bounds\x18\x03 \x03(\x0b\x32K.modelardb.flight.protocol.TableMetadata.TimeSeriesTableMetadata.ErrorBound\x12$\n\x1cgenerated_column_expressions\x18\x04 \x03(\x0c\x1a\xad\x01\n\nErrorBound\x12^\n\x04type\x18\x01 \x01(\x0e\x32P.modelardb.flight.protocol.TableMetadata.TimeSeriesTableMetadata.ErrorBound.Type\x12\r\n\x05value\x18\x02 \x01(\x02\"0\n\x04Type\x12\x0c\n\x08\x41\x42SOLUTE\x10\x00\x12\x0c\n\x08RELATIVE\x10\x01\x12\x0c\n\x08LOSSLESS\x10\x02\x42\x10\n\x0etable_metadata\"\xc8\x03\n\rConfiguration\x12)\n!ingested_reserved_memory_in_bytes\x18\x01 \x01(\x04\x12-\n%uncompressed_reserved_memory_in_bytes\x18\x02 \x01(\x04\x12+\n#compressed_reserved_memory_in_bytes\x18\x03 \x01(\x04\x12)\n\x1ctransfer_batch_size_in_bytes\x18\x04 \x01(\x04H\x00\x88\x01\x01\x12\'\n\x1fsegment_size_threshold_in_bytes\x18\x05 \x01(\x04\x12\x19\n\x11ingestion_threads\x18\x06 \x01(\r\x12\x1b\n\x13\x63ompression_threads\x18\x07 \x01(\r\x12\x16\n\x0ewriter_threads\x18\x08 \x01(\r\x12\x13\n\x0bwal_enabled\x18\t \x01(\x08\x12*\n\"optimize_target_file_size_in_bytes\x18\n \x01(\x04\x12*\n\"vacuum_retention_period_in_seconds\x18\x0b \x01(\x04\x42\x1f\n\x1d_transfer_batch_size_in_bytes\"\xa2\x03\n\x13UpdateConfiguration\x12G\n\x07setting\x18\x01 \x01(\x0e\x32\x36.modelardb.flight.protocol.UpdateConfiguration.Setting\x12\x16\n\tnew_value\x18\x02 \x01(\x04H\x00\x88\x01\x01\"\x9b\x02\n\x07Setting\x12%\n!INGESTED_RESERVED_MEMORY_IN_BYTES\x10\x00\x12)\n%UNCOMPRESSED_RESERVED_MEMORY_IN_BYTES\x10\x01\x12\'\n#COMPRESSED_RESERVED_MEMORY_IN_BYTES\x10\x02\x12 \n\x1cTRANSFER_BATCH_SIZE_IN_BYTES\x10\x03\x12#\n\x1fSEGMENT_SIZE_THRESHOLD_IN_BYTES\x10\x04\x12&\n\"OPTIMIZE_TARGET_FILE_SIZE_IN_BYTES\x10\x05\x12&\n\"VACUUM_RETENTION_PERIOD_IN_SECONDS\x10\x06\x42\x0c\n\n_new_value\")\n\x0cNodeMetadata\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\x0c\n\x04mode\x18\x02 \x01(\t\"F\n\x0c\x43lusterNodes\x12\x36\n\x05nodes\x18\x01 \x03(\x0b\x32\'.modelardb.flight.protocol.NodeMetadata\"\xc2\x03\n\x0bNodeMetrics\x12\x1c\n\x14\x63pu_usage_percentage\x18\x01 \x01(\x01\x12\x11\n\tcpu_count\x18\x02 \x01(\r\x12\x1c\n\x14used_memory_in_bytes\x18\x03 \x01(\x04\x12\x1d\n\x15total_memory_in_bytes\x18\x04 \x01(\x04\x12 \n\x18used_disk_space_in_bytes\x18\x05 \x01(\x04\x12!\n\x19total_disk_space_in_bytes\x18\x06 \x01(\x04\x12%\n\x1dingested_used_memory_in_bytes\x18\x07 \x01(\x04\x12)\n!ingested_reserved_memory_in_bytes\x18\x08 \x01(\x04\x12)\n!uncompressed_used_memory_in_bytes\x18\t \x01(\x04\x12-\n%uncompressed_reserved_memory_in_bytes\x18\n \x01(\x04\x12\'\n\x1f\x63ompressed_used_memory_in_bytes\x18\x0b \x01(\x04\x12+\n#compressed_reserved_memory_in_bytes\x18\x0c \x01(\x04\x62\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x0eprotocol.proto\x12\x19modelardb.flight.protocol\"\x84\x02\n\rTableMetadata\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x14\n\x0cquery_schema\x18\x02 \x01(\x0c\x12P\n\x0f\x63olumn_metadata\x18\x03 \x03(\x0b\x32\x37.modelardb.flight.protocol.TableMetadata.ColumnMetadata\x1a}\n\x0e\x43olumnMetadata\x12\x1e\n\x14\x61\x62solute_error_bound\x18\x01 \x01(\x02H\x00\x12\x1e\n\x14relative_error_bound\x18\x02 \x01(\x02H\x00\x12\x1f\n\x15generated_column_expr\x18\x03 \x01(\x0cH\x00\x42\n\n\x08metadata\"\xc4\x02\n\rConfiguration\x12)\n!ingested_reserved_memory_in_bytes\x18\x01 \x01(\x04\x12&\n\x1e\x62uffer_size_threshold_in_bytes\x18\x02 \x01(\x04\x12)\n\x1ctransfer_batch_size_in_bytes\x18\x03 \x01(\x04H\x00\x88\x01\x01\x12\'\n\x1fsegment_size_threshold_in_bytes\x18\x04 \x01(\x04\x12\x13\n\x0bwal_enabled\x18\x05 \x01(\x08\x12*\n\"optimize_target_file_size_in_bytes\x18\x06 \x01(\x04\x12*\n\"vacuum_retention_period_in_seconds\x18\x07 \x01(\x04\x42\x1f\n\x1d_transfer_batch_size_in_bytes\"\xf2\x02\n\x13UpdateConfiguration\x12G\n\x07setting\x18\x01 \x01(\x0e\x32\x36.modelardb.flight.protocol.UpdateConfiguration.Setting\x12\x16\n\tnew_value\x18\x02 \x01(\x04H\x00\x88\x01\x01\"\xeb\x01\n\x07Setting\x12%\n!INGESTED_RESERVED_MEMORY_IN_BYTES\x10\x00\x12\"\n\x1e\x42UFFER_SIZE_THRESHOLD_IN_BYTES\x10\x01\x12 \n\x1cTRANSFER_BATCH_SIZE_IN_BYTES\x10\x02\x12#\n\x1fSEGMENT_SIZE_THRESHOLD_IN_BYTES\x10\x03\x12&\n\"OPTIMIZE_TARGET_FILE_SIZE_IN_BYTES\x10\x04\x12&\n\"VACUUM_RETENTION_PERIOD_IN_SECONDS\x10\x05\x42\x0c\n\n_new_value\")\n\x0cNodeMetadata\x12\x0b\n\x03url\x18\x01 \x01(\t\x12\x0c\n\x04mode\x18\x02 \x01(\t\"F\n\x0c\x43lusterNodes\x12\x36\n\x05nodes\x18\x01 \x03(\x0b\x32\'.modelardb.flight.protocol.NodeMetadata\"\x92\x02\n\x0bNodeMetrics\x12\x1c\n\x14\x63pu_usage_percentage\x18\x01 \x01(\x01\x12\x11\n\tcpu_count\x18\x02 \x01(\r\x12\x1c\n\x14used_memory_in_bytes\x18\x03 \x01(\x04\x12\x1d\n\x15total_memory_in_bytes\x18\x04 \x01(\x04\x12 \n\x18used_disk_space_in_bytes\x18\x05 \x01(\x04\x12!\n\x19total_disk_space_in_bytes\x18\x06 \x01(\x04\x12%\n\x1dingested_used_memory_in_bytes\x18\x07 \x01(\x04\x12)\n!ingested_reserved_memory_in_bytes\x18\x08 \x01(\x04\x62\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -32,25 +32,19 @@ _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'protocol_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   DESCRIPTOR._loaded_options = None
   _globals['_TABLEMETADATA']._serialized_start=46
-  _globals['_TABLEMETADATA']._serialized_end=684
-  _globals['_TABLEMETADATA_NORMALTABLEMETADATA']._serialized_start=244
-  _globals['_TABLEMETADATA_NORMALTABLEMETADATA']._serialized_end=295
-  _globals['_TABLEMETADATA_TIMESERIESTABLEMETADATA']._serialized_start=298
-  _globals['_TABLEMETADATA_TIMESERIESTABLEMETADATA']._serialized_end=666
-  _globals['_TABLEMETADATA_TIMESERIESTABLEMETADATA_ERRORBOUND']._serialized_start=493
-  _globals['_TABLEMETADATA_TIMESERIESTABLEMETADATA_ERRORBOUND']._serialized_end=666
-  _globals['_TABLEMETADATA_TIMESERIESTABLEMETADATA_ERRORBOUND_TYPE']._serialized_start=618
-  _globals['_TABLEMETADATA_TIMESERIESTABLEMETADATA_ERRORBOUND_TYPE']._serialized_end=666
-  _globals['_CONFIGURATION']._serialized_start=687
-  _globals['_CONFIGURATION']._serialized_end=1143
-  _globals['_UPDATECONFIGURATION']._serialized_start=1146
-  _globals['_UPDATECONFIGURATION']._serialized_end=1564
-  _globals['_UPDATECONFIGURATION_SETTING']._serialized_start=1267
-  _globals['_UPDATECONFIGURATION_SETTING']._serialized_end=1550
-  _globals['_NODEMETADATA']._serialized_start=1566
-  _globals['_NODEMETADATA']._serialized_end=1607
-  _globals['_CLUSTERNODES']._serialized_start=1609
-  _globals['_CLUSTERNODES']._serialized_end=1679
-  _globals['_NODEMETRICS']._serialized_start=1682
-  _globals['_NODEMETRICS']._serialized_end=2132
+  _globals['_TABLEMETADATA']._serialized_end=306
+  _globals['_TABLEMETADATA_COLUMNMETADATA']._serialized_start=181
+  _globals['_TABLEMETADATA_COLUMNMETADATA']._serialized_end=306
+  _globals['_CONFIGURATION']._serialized_start=309
+  _globals['_CONFIGURATION']._serialized_end=633
+  _globals['_UPDATECONFIGURATION']._serialized_start=636
+  _globals['_UPDATECONFIGURATION']._serialized_end=1006
+  _globals['_UPDATECONFIGURATION_SETTING']._serialized_start=757
+  _globals['_UPDATECONFIGURATION_SETTING']._serialized_end=992
+  _globals['_NODEMETADATA']._serialized_start=1008
+  _globals['_NODEMETADATA']._serialized_end=1049
+  _globals['_CLUSTERNODES']._serialized_start=1051
+  _globals['_CLUSTERNODES']._serialized_end=1121
+  _globals['_NODEMETRICS']._serialized_start=1124
+  _globals['_NODEMETRICS']._serialized_end=1398
 # @@protoc_insertion_point(module_scope)
