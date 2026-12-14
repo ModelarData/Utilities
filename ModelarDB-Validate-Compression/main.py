@@ -15,7 +15,6 @@ from pyarrow import flight
 # Configuration.
 MODELARDB_REPOSITORY = "https://github.com/ModelarData/ModelarDB-RS.git"
 UTILITIES_REPOSITORY = "https://github.com/ModelarData/Utilities.git"
-TABLE_TYPE = "time_series"
 TABLE_NAME = "evaluate"
 STDOUT = subprocess.PIPE
 STDERR = subprocess.PIPE
@@ -24,7 +23,7 @@ STDERR = subprocess.PIPE
 # Helper Functions.
 def extract_repository_name(url):
     # The plus operator is used instead of an fstring as it was more readable.
-    return url[url.rfind("/") + 1 : url.rfind(".")] + "/"
+    return url[url.rfind("/") + 1: url.rfind(".")] + "/"
 
 
 def git_clone(url):
@@ -44,7 +43,7 @@ def cargo_build_release(modelardb_folder):
 
 def start_modelardbd(modelardb_folder, data_folder):
     process = subprocess.Popen(
-        ["target/release/modelardbd", data_folder],
+        ["target/release/modelardbd", "edge", data_folder],
         cwd=modelardb_folder,
         stdout=STDOUT,
         stderr=STDERR,
@@ -73,7 +72,6 @@ def ingest_test_data(utilities_loader, test_data, error_bound_str):
             "python3",
             utilities_loader,
             "127.0.0.1:9999",
-            TABLE_TYPE,
             TABLE_NAME,
             test_data,
             error_bound_str,
@@ -345,7 +343,7 @@ if __name__ == "__main__":
         modelardbd = start_modelardbd(modelardb_folder, data_folder)
         schema = retrieve_schema(flight_client)
         timestamp_column_name = list(
-            filter(lambda nc: nc[1] == "timestamp[ms]", zip(schema.names, schema.types))
+            filter(lambda nc: nc[1] == "timestamp[us]", zip(schema.names, schema.types))
         )[0][0]
         test_data_timestamp_column = test_data.column(timestamp_column_name)
 
