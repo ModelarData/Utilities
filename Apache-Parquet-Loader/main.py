@@ -6,11 +6,25 @@ from pathlib import Path
 import pyarrow
 from pyarrow import compute, flight, parquet
 
+# The types that are ingested into modelardbd and the SQL types used for them in CREATE TABLE.
+# https://datafusion.apache.org/user-guide/sql/data_types.html
+SQL_TYPES = {
+    pyarrow.timestamp("us"): "TIMESTAMP",
+    pyarrow.bool_(): "BOOLEAN",
+    pyarrow.int8(): "TINYINT",
+    pyarrow.int16(): "SMALLINT",
+    pyarrow.int32(): "INT",
+    pyarrow.int64(): "BIGINT",
+    pyarrow.float32(): "REAL",
+    pyarrow.string_view(): "TEXT",
+}
+
 
 # Helper Functions.
 def table_exists(flight_client, table_name):
-    tables = (flight.descriptor.path for flight in flight_client.list_flights())
-    return [bytes(table_name, "UTF-8")] in tables
+    # modelardbd returns a single flight with the names of all tables as its path.
+    flights = list(flight_client.list_flights())
+    return bytes(table_name, "UTF-8") in flights[0].descriptor.path
 
 
 def read_parquet_file_or_folder(path):
@@ -21,25 +35,23 @@ def read_parquet_file_or_folder(path):
     fields = []
 
     for field in arrow_table.schema:
-        column = arrow_table[field.name]
-
         if field.type in [pyarrow.timestamp("s"), pyarrow.timestamp("ms"),
                           pyarrow.timestamp("ns"), pyarrow.timestamp("us")]:
             # Ensure timestamps are timestamp[us] as others are not supported by modelardbd.
-            column = compute.cast(column, pyarrow.timestamp("us"))
-            fields.append(pyarrow.field(field.name, pyarrow.timestamp("us")))
+            data_type = pyarrow.timestamp("us")
         elif field.type in [pyarrow.float16(), pyarrow.float32(), pyarrow.float64()]:
-            # Ensure fields are float32 as others are not supported by modelardbd.
-            column = compute.cast(column, pyarrow.float32())
-            fields.append(pyarrow.field(field.name, pyarrow.float32()))
+            # Ensure floats are float32 as error bounds are only supported for float32 by modelardbd.
+            data_type = pyarrow.float32()
         elif field.type in [pyarrow.string(), pyarrow.large_string(), pyarrow.string_view()]:
-            # Ensure tags are strings as others are not supported by this loader.
-            column = compute.cast(column, pyarrow.string_view())
-            fields.append(pyarrow.field(field.name, pyarrow.string_view()))
+            # Ensure strings are string_view as modelardbd uses string_view for TEXT.
+            data_type = pyarrow.string_view()
+        elif field.type in SQL_TYPES:
+            data_type = field.type
         else:
-            raise ValueError(f"Unsupported Data Type: {field.type}")
+            raise ValueError(f"The data type {field.type} is not supported.")
 
-        arrays.append(column)
+        arrays.append(compute.cast(arrow_table[field.name], data_type))
+        fields.append(pyarrow.field(field.name, data_type))
 
     # Add the name of the read Parquet file as a column. Data sets often
     # contain time series from multiple sources stored in separate files.
@@ -51,43 +63,17 @@ def read_parquet_file_or_folder(path):
     return pyarrow.Table.from_arrays(arrays, schema=pyarrow.schema(fields))
 
 
-def create_normal_table_sql(table_name, schema):
-    # Construct the CREATE TABLE string with column names to also support
-    # special characters in column names such as spaces and punctuation.
-    # https://datafusion.apache.org/user-guide/sql/data_types.html
+def create_table_sql(table_name, schema, maybe_error_bound):
+    # Construct the CREATE TABLE string with column names quoted to also
+    # support special characters in column names such as spaces and punctuation.
     columns = []
     for field in schema:
-        if field.type == pyarrow.timestamp("us"):
-            columns.append(f"`{field.name}` TIMESTAMP")
-        elif field.type == pyarrow.float32():
-            columns.append(f"`{field.name}` REAL")
-        elif field.type == pyarrow.string_view():
-            columns.append(f"`{field.name}` TEXT")
-        else:
-            raise ValueError(f"Unsupported Data Type: {field.type}")
+        column = f"`{field.name}` {SQL_TYPES[field.type]}"
+        if field.type == pyarrow.float32() and maybe_error_bound:
+            column += f" ERROR BOUND {maybe_error_bound}%"
+        columns.append(column)
 
     return f"CREATE TABLE {table_name} ({', '.join(columns)})"
-
-
-def create_time_series_table_sql(table_name, schema, error_bound):
-    # Construct the CREATE TIME SERIES TABLE string with column names
-    # quoted to also support special characters in column names such
-    # as spaces and punctuation.
-    columns = []
-    for field in schema:
-        if field.type == pyarrow.timestamp("us"):
-            columns.append(f"`{field.name}` TIMESTAMP")
-        elif field.type == pyarrow.float32():
-            columns.append(f"`{field.name}` FIELD({error_bound}%)")
-        elif field.type == pyarrow.string_view():
-            columns.append(f"`{field.name}` TAG")
-        else:
-            # This should never trigger as read_parquet_file_or_folder()
-            # normalizes the schema of Apache Parquet files, but it is kept
-            # to simplify debugging during development of the script itself.
-            raise ValueError(f"Unsupported Data Type: {field.type}")
-
-    return f"CREATE TIME SERIES TABLE {table_name} ({', '.join(columns)})"
 
 
 def create_table(flight_client, sql):
@@ -105,17 +91,18 @@ def do_put_arrow_table(flight_client, table_name, arrow_table):
 
 # Main Function.
 if __name__ == "__main__":
-    if len(sys.argv) != 5 and len(sys.argv) != 6:
+    if len(sys.argv) != 4 and len(sys.argv) != 5:
         print(
-            f"usage: {sys.argv[0]} host table_type table_name parquet_file_or_folder [relative_error_bound]"
+            f"usage: {sys.argv[0]} host table_name parquet_file_or_folder [relative_error_bound]"
         )
         sys.exit(1)
 
     flight_client = flight.FlightClient(f"grpc://{sys.argv[1]}")
-    table_type = sys.argv[2]
-    table_name = sys.argv[3]
-    parquet_path = sys.argv[4]
-    error_bound = sys.argv[5] if len(sys.argv) == 6 else "0.0"
+    table_name = sys.argv[2]
+    parquet_path = sys.argv[3]
+
+    # An error bound of zero means lossless, which modelardbd only accepts without ERROR BOUND.
+    maybe_error_bound = sys.argv[4] if len(sys.argv) == 5 and float(sys.argv[4]) != 0.0 else None
 
     if os.path.isdir(parquet_path):
         parquet_files = glob.glob(parquet_path + os.sep + "*.parquet")
@@ -128,17 +115,8 @@ if __name__ == "__main__":
     # Assumes all of the files in the folder uses the same schema.
     arrow_table = read_parquet_file_or_folder(parquet_files[0])
     if not table_exists(flight_client, table_name):
-        match table_type:
-            case "normal":
-                sql = create_normal_table_sql(table_name, arrow_table.schema)
-                create_table(flight_client, sql)
-            case "time_series":
-                sql = create_time_series_table_sql(
-                    table_name, arrow_table.schema, error_bound
-                )
-                create_table(flight_client, sql)
-            case _:
-                raise ValueError("table_type is not normal or time_series")
+        sql = create_table_sql(table_name, arrow_table.schema, maybe_error_bound)
+        create_table(flight_client, sql)
 
     for index, parquet_file in enumerate(parquet_files):
         print(f"- Processing {parquet_file} ({index + 1} of {len(parquet_files)})")
