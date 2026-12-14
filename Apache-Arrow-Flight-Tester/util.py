@@ -86,29 +86,33 @@ def create_test_tables(server_client: ModelarDBServerFlightClient) -> None:
 
 def create_test_tables_from_metadata(server_client: ModelarDBServerFlightClient) -> None:
     """
-    Create a normal table and a time series table using the CreateTable action, print the current tables to ensure
-    the created tables are included, and print the schema to ensure the tables are created correctly.
+    Create two tables using the CreateTable action, print the current tables to ensure the created tables are
+    included, and print the schema to ensure the tables are created correctly.
     """
     print("Creating test tables from metadata...")
 
-    normal_table_schema = pyarrow.schema([
-        ("timestamp", pyarrow.timestamp("us")),
+    test_table_schema = pyarrow.schema([
         ("values", pyarrow.float32()),
-        ("metadata", pyarrow.string_view())
+        ("metadata", pyarrow.string_view()),
+        ("description", pyarrow.string_view()),
     ])
 
-    server_client.create_normal_table_from_metadata("test_table_1", normal_table_schema)
+    lossless = protocol_pb2.TableMetadata.ColumnMetadata()
+    server_client.create_table_from_metadata("test_table", test_table_schema,
+                                             [lossless for _ in range(len(test_table_schema))])
 
-    time_series_table_schema = get_time_series_table_schema()
-
-    lossless = protocol_pb2.TableMetadata.TimeSeriesTableMetadata.ErrorBound.Type.LOSSLESS
-    error_bounds = [protocol_pb2.TableMetadata.TimeSeriesTableMetadata.ErrorBound(value=0, type=lossless)
-                    for _ in range(len(time_series_table_schema))]
-
-    generated_column_expressions = [b'' for _ in range(len(time_series_table_schema))]
-
-    server_client.create_time_series_table_from_metadata("test_time_series_table_1", time_series_table_schema,
-                                                         error_bounds, generated_column_expressions)
+    # The generated column is left out since its metadata is a serialized Apache DataFusion expression.
+    wind_turbine_column_metadata = [
+        lossless,
+        lossless,
+        protocol_pb2.TableMetadata.ColumnMetadata(absolute_error_bound=5),
+        protocol_pb2.TableMetadata.ColumnMetadata(relative_error_bound=10),
+        lossless,
+        lossless,
+        lossless,
+    ]
+    server_client.create_table_from_metadata("test_wind_turbine_table", get_wind_turbine_schema(),
+                                             wind_turbine_column_metadata)
 
     print("\nCurrent tables:")
     for table_name in server_client.list_table_names():
