@@ -1,5 +1,5 @@
 import time
-from random import randrange
+from random import randrange, choice
 from typing import Literal
 
 import pyarrow
@@ -11,44 +11,45 @@ from server import ModelarDBServerFlightClient
 
 def create_record_batch(num_rows: int) -> pyarrow.RecordBatch:
     """
-    Create a record batch with num_rows rows of randomly generated data for a table with one timestamp column,
-    three tag columns, and three field columns.
+    Create a record batch with num_rows rows of randomly generated data for the columns in the wind turbine table
+    that are not generated.
     """
-    schema = get_time_series_table_schema()
-
-    location = ["aalborg" if i % 2 == 0 else "nibe" for i in range(num_rows)]
-    install_year = ["2021" if i % 2 == 0 else "2022" for i in range(num_rows)]
-    model = ["w72" if i % 2 == 0 else "w73" for i in range(num_rows)]
+    schema = get_wind_turbine_schema()
 
     timestamp = [round(time.time() * 1000000) + (i * 1000000) for i in range(num_rows)]
     power_output = [float(randrange(0, 30)) for _ in range(num_rows)]
     wind_speed = [float(randrange(50, 100)) for _ in range(num_rows)]
     temperature = [float(randrange(0, 40)) for _ in range(num_rows)]
 
+    location = [choice(["aalborg", "aalborg", "aalborg", "aarhus", "aarhus", "nibe", "odense"]) for _ in
+                range(num_rows)]
+    install_year = [choice(["2023", "2024", "2025", "2026", "2026"]) for _ in range(num_rows)]
+    model = [choice(["w72", "w73", "w73", "w74", "w75", "w75"]) for _ in range(num_rows)]
+
     return pyarrow.RecordBatch.from_arrays(
         [
-            location,
-            install_year,
-            model,
             timestamp,
             power_output,
             wind_speed,
             temperature,
+            location,
+            install_year,
+            model,
         ],
         schema=schema,
     )
 
 
-def get_time_series_table_schema() -> pyarrow.Schema:
-    """Return a schema for a time series table with one timestamp column, three tag columns, and three field columns."""
+def get_wind_turbine_schema() -> pyarrow.Schema:
+    """Return the schema of the columns in the wind turbine table that are not generated."""
     return pyarrow.schema([
-        ("location", pyarrow.string_view()),
-        ("install_year", pyarrow.string_view()),
-        ("model", pyarrow.string_view()),
         ("timestamp", pyarrow.timestamp("us")),
         ("power_output", pyarrow.float32()),
         ("wind_speed", pyarrow.float32()),
         ("temperature", pyarrow.float32()),
+        ("location", pyarrow.string_view()),
+        ("install_year", pyarrow.string_view()),
+        ("model", pyarrow.string_view()),
     ])
 
 
