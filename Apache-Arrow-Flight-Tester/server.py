@@ -33,15 +33,12 @@ class ModelarDBServerFlightClient(FlightClientWrapper):
         cloud_client = ModelarDBServerFlightClient(cloud_node_url, token=self._token)
         cloud_client.do_get(endpoint.ticket)
 
-    def create_table(self, table_name: str, columns: list[tuple[str, str]], time_series_table=False) -> None:
+    def create_table(self, table_name: str, columns: list[tuple[str, str]]) -> None:
         """
         Create a table in the server with the given name and columns. Each pair in columns should have the
         format (column_name, column_type).
         """
-        create_table = (
-            "CREATE TIME SERIES TABLE" if time_series_table else "CREATE TABLE"
-        )
-        sql = f"{create_table} {table_name}({', '.join([f'{column[0]} {column[1]}' for column in columns])})"
+        sql = f"CREATE TABLE {table_name}({', '.join([f'{column[0]} {column[1]}' for column in columns])})"
 
         self.do_get(Ticket(sql))
 
@@ -61,30 +58,14 @@ class ModelarDBServerFlightClient(FlightClientWrapper):
         """Optimize the given tables in the server."""
         self.do_get(Ticket(f"OPTIMIZE {', '.join(table_names)}"))
 
-    def create_normal_table_from_metadata(self, table_name: str, schema: pyarrow.Schema) -> None:
-        """Create a normal table using the table name and schema."""
-        normal_table_metadata = protocol_pb2.TableMetadata.NormalTableMetadata()
-
-        normal_table_metadata.name = table_name
-        normal_table_metadata.schema = schema.serialize().to_pybytes()
-
+    def create_table_from_metadata(self, table_name: str, query_schema: pyarrow.Schema,
+                                   column_metadata: list[protocol_pb2.TableMetadata.ColumnMetadata]) -> None:
+        """Create a table using the table name, query schema, and the metadata of each column in the query schema."""
         table_metadata = protocol_pb2.TableMetadata()
-        table_metadata.normal_table.CopyFrom(normal_table_metadata)
 
-        self.do_action("CreateTable", table_metadata.SerializeToString())
-
-    def create_time_series_table_from_metadata(self, table_name: str, schema: pyarrow.Schema, error_bounds: list[
-        protocol_pb2.TableMetadata.TimeSeriesTableMetadata.ErrorBound], generated_columns: list[bytes]) -> None:
-        """Create a time series table using the table name, schema, error bounds, and generated columns."""
-        time_series_table_metadata = protocol_pb2.TableMetadata.TimeSeriesTableMetadata()
-
-        time_series_table_metadata.name = table_name
-        time_series_table_metadata.schema = schema.serialize().to_pybytes()
-        time_series_table_metadata.error_bounds.extend(error_bounds)
-        time_series_table_metadata.generated_column_expressions.extend(generated_columns)
-
-        table_metadata = protocol_pb2.TableMetadata()
-        table_metadata.time_series_table.CopyFrom(time_series_table_metadata)
+        table_metadata.name = table_name
+        table_metadata.query_schema = query_schema.serialize().to_pybytes()
+        table_metadata.column_metadata.extend(column_metadata)
 
         self.do_action("CreateTable", table_metadata.SerializeToString())
 
@@ -137,10 +118,10 @@ if __name__ == "__main__":
     print(f"Node type: {server_client.node_type()}\n")
 
     util.create_test_tables(server_client)
-    util.ingest_into_server_and_query_table(server_client, "test_time_series_table_1", 10000)
+    util.ingest_into_server_and_query_table(server_client, "test_wind_turbine_table", 10000)
 
     print("\nCurrent configuration:")
-    server_client.update_configuration(protocol_pb2.UpdateConfiguration.Setting.COMPRESSED_RESERVED_MEMORY_IN_BYTES,
+    server_client.update_configuration(protocol_pb2.UpdateConfiguration.Setting.BUFFER_SIZE_THRESHOLD_IN_BYTES,
                                        10000000)
     print(server_client.get_configuration())
 
